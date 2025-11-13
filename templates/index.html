@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <title>Otimizador de Rotas</title>
+</head>
+
+<body class="bg-light">
+  <div class="container py-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">Configuração da Busca Local</h4>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          <!-- Tamanho -->
+          <div class="mb-3">
+            <label for="tamanho" class="form-label">Tamanho do problema:</label>
+            <input type="number" class="form-control" id="tamanho" name="tamanho" min="1"  max="30" required
+              value="{{ tamanho }}" />
+          </div>
+
+          <!-- Método -->
+          <div class="mb-3">
+            <label for="metodo" class="form-label">Método de busca local:</label>
+            <select class="form-select" id="metodo" name="metodo" required>
+              <option value="" disabled {% if not metodo %}selected{% endif %}>
+                Selecione...
+              </option>
+              <option value="encosta" {% if metodo=='encosta' %}selected{% endif %}>
+                Subida de encosta
+              </option>
+              <option value="encosta_iterativa" {% if metodo=='encosta_iterativa' %}selected{% endif %}>
+                Encosta com tentativas
+              </option>
+              <option value="tempera" {% if metodo=='tempera' %}selected{% endif %}>
+                Têmpera simulada
+              </option>
+              <option value="genetico" {% if metodo=='genetico' %}selected{% endif %}>
+                Algoritmo genético
+              </option>
+            </select>
+          </div>
+
+<!-- Parâmetros de Encosta Iterativa -->
+<div id="params_encosta_iterativa" class="mb-3">
+  <label class="form-label fw-bold">Parâmetros de Encosta Iterativa:</label>
+  <div class="row g-3">
+    <div class="col-md-3">
+      <label for="tentativas" class="form-label">Tentativas</label>
+      <input
+        type="number"
+        class="form-control"
+        id="tentativas"
+        name="tentativas"
+        min="1"
+      value="{{ tentativas if tentativas and tentativas >= 1 else 100 }}"
+      />
+    </div>
+  </div>
+</div>
+
+<!-- Parâmetros Têmpera Simulada -->
+<div id="params_tempera" class="mb-3">
+  <label class="form-label fw-bold">Parâmetros da Têmpera Simulada:</label>
+
+  <div class="row g-3">
+    <div class="col-md-3">
+      <label for="t_ini" class="form-label">Temperatura Inicial (Tᵢ)</label>
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        class="form-control"
+        id="t_ini"
+        name="ti"
+        value="{{ ti or 1000 }}"
+      />
+    </div>
+
+    <div class="col-md-3">
+      <label for="t_fim" class="form-label">Temperatura Final (T_f)</label>
+      <input
+        type="number"
+        step="0.001"
+        min="0"
+        class="form-control"
+        id="t_fim"
+        name="tf"
+        value="{{ tf or 0.01 }}"
+      />
+    </div>
+
+    <div class="col-md-3">
+      <label for="fr" class="form-label">Fator de Resfriamento (fr)</label>
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        max="1"
+        class="form-control"
+        id="fr"
+        name="fr"
+        value="{{ fr or 0.95 }}"
+      />
+    </div>
+  </div>
+</div>
+<!-- Parâmetros Algoritmo Genético -->
+<div id="params_genetico" class="mb-3">
+  <label class="form-label fw-bold">Parâmetros do Algoritmo Genético:</label>
+
+  <div class="row g-3">
+    <div class="col-md-2">
+      <label for="tp" class="form-label">População (TP)</label>
+      <input
+        type="number"
+        class="form-control"
+        id="tp"
+        name="tp"
+        min="1"
+        value="{{ TP or 30 }}"
+      />
+    </div>
+
+    <div class="col-md-2">
+      <label for="ng" class="form-label">Gerações (NG)</label>
+      <input
+        type="number"
+        class="form-control"
+        id="ng"
+        name="ng"
+        min="1"
+        value="{{ NG or 300 }}"
+      />
+    </div>
+
+    <div class="col-md-2">
+      <label for="tc" class="form-label">Taxa de Cruz. (TC)</label>
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        max="1"
+        class="form-control"
+        id="tc"
+        name="tc"
+        value="{{ TC or 0.9 }}"
+      />
+    </div>
+
+    <div class="col-md-2">
+      <label for="tm" class="form-label">Taxa de Mut. (TM)</label>
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        max="1"
+        class="form-control"
+        id="tm"
+        name="tm"
+        value="{{ TM or 0.1 }}"
+      />
+    </div>
+
+    <div class="col-md-2">
+      <label for="ig" class="form-label">Intervalo (IG)</label>
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        max="1"
+        class="form-control"
+        id="ig"
+        name="ig"
+        value="{{ IG or 0.2 }}"
+      />
+    </div>
+  </div>
+</div>
+
+          <!-- Executar -->
+          <div class="mb-3 text-start">
+            <button type="submit" class="btn btn-primary">Executar</button>
+            <button id="gerar_relatorio_btn" type="button" class="btn btn-secondary">
+            <span id="loading_spinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+                Gerar Relatório
+              </button>
+          </div>
+        </form>
+
+        {% if resultado %}
+        <div class="alert alert-info mt-3" role="alert">
+          {{ resultado | safe }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <script>
+    const metodoSelect = document.getElementById("metodo");
+    const encostaIterativa = document.getElementById("params_encosta_iterativa");
+    const tempera = document.getElementById("params_tempera");
+    const genetico = document.getElementById("params_genetico");
+
+    const gerarRelatorioBtn = document.getElementById("gerar_relatorio_btn");
+    const spinner = document.getElementById("loading_spinner");
+
+  gerarRelatorioBtn.addEventListener("click", async () => {
+    // mostra o botão como "carregando"
+    spinner.classList.remove("d-none");
+    gerarRelatorioBtn.disabled = true;
+    gerarRelatorioBtn.textContent = "Gerando PDF...";
+
+    try {
+      const response = await fetch("/relatorio");
+      if (!response.ok) throw new Error("Erro ao gerar o relatório.");
+
+      // converter resposta em blob (PDF)
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+
+      // criar link para abrir/download
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "relatorio_algoritmos.pdf"; // força download; remova para apenas visualizar
+      a.target = "_blank"; // abre em nova aba
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Erro ao gerar o relatório: " + err.message);
+    } finally {
+      // restaura o botão
+      spinner.classList.add("d-none");
+      gerarRelatorioBtn.disabled = false;
+      gerarRelatorioBtn.textContent = "Gerar Relatório";
+    }
+  });
+
+    function toggleParams() {
+      const metodo = metodoSelect.value;
+      encostaIterativa.style.display = metodo === "encosta_iterativa" ? "block" : "none";
+      tempera.style.display = metodo === "tempera" ? "block" : "none";
+      genetico.style.display = metodo === "genetico" ? "block" : "none";
+    }
+
+    metodoSelect.addEventListener("change", toggleParams);
+    toggleParams(); 
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
